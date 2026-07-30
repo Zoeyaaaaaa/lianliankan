@@ -1,0 +1,5 @@
+node_modules/
+*.js
+package.json
+package-lock.json
+图案/
