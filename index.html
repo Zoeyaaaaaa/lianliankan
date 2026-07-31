@@ -280,7 +280,7 @@ let COLS, ROWS, TOTAL_TIME, BORDER = 1, TOTAL_ROWS, TOTAL_COLS, currentKey = '';
 let board = [], currentImages = [], selected = null, score = 0, timeLeft = 0;
 let timerInterval = null, gameOver = false, comboCount = 0, lastMatchTime = 0;
 let hintsLeft = 3, shufflesLeft = 2, hintCells = [], gameStarted = false;
-let consecutiveWins = 0, wrongStreak = 0, failCount = 0, settlementWinData = null;
+let consecutiveWins = 0, wrongStreak = 0, failCount = 0, settlementWinData = null, _hmt = [];
 
 /* ═══════ 音乐系统 ═══════ */
 let bgmAudio = null, bgmIndex = -1, bgmShuffled = [], isMuted = false, musicPlaying = false;
