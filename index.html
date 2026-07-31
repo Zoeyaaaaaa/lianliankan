@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<script>var _hmt=_hmt||[];(function(){var hm=document.createElement("script");hm.src="https://hm.baidu.com/hm.js?9c03b0d8cbae5a44b9f37cf84631fc4a";var s=document.getElementsByTagName("script")[0];s.parentNode.insertBefore(hm,s)})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -575,7 +576,7 @@ function onCellClick(r, c, cellEl) {
       wrongStreak = 0; // 重置连错
 
       // 连击应援
-      if (comboCount >= 2) triggerCheer();
+      if (comboCount >= 2) { triggerCheer(); _hmt.push(['_trackEvent','game','combo',String(comboCount)+'连击']); }
 
       setTimeout(() => {
         board[selected.r][selected.c] = 0; board[r][c] = 0;
@@ -599,7 +600,7 @@ function onCellClick(r, c, cellEl) {
       prevCell.classList.add('wrong-shake'); cellEl.classList.add('wrong-shake');
       prevCell.classList.remove('selected'); selected = null;
       // 连错 3 次应援
-      if (wrongStreak >= 3) { triggerFail(); wrongStreak = 0; }
+      if (wrongStreak >= 3) { triggerFail(); _hmt.push(['_trackEvent','game','wrong_streak',String(wrongStreak)+'连错']); wrongStreak = 0; }
       setTimeout(() => { prevCell.classList.remove('wrong-shake'); cellEl.classList.remove('wrong-shake'); }, 400);
     } else {
       prevCell.classList.remove('selected');
@@ -622,6 +623,7 @@ function showHint() {
   if (ca) { ca.classList.add('hint-glow'); hintCells.push(ca); }
   if (cb) { cb.classList.add('hint-glow'); hintCells.push(cb); }
   hintsLeft--; updatePropButtons(); setTimeout(clearHints, 2500);
+  _hmt.push(['_trackEvent','game','hint_used',DIFFICULTY[currentKey].label,3-hintsLeft]);
   if (!gameStarted) { gameStarted = true; startTimer(); }
 }
 
@@ -631,6 +633,7 @@ function shuffleBoard() {
   if (selected) { getCellEl(selected.r,selected.c)?.classList.remove('selected'); selected=null; }
   if (!gameStarted) { gameStarted = true; startTimer(); }
   shuffleRemaining(); shufflesLeft--; updatePropButtons(); renderBoard();
+  _hmt.push(['_trackEvent','game','shuffle_used',DIFFICULTY[currentKey].label,2-shufflesLeft]);
 }
 
 /* ═══════ 胜负 ═══════ */
@@ -638,6 +641,7 @@ function checkWin() {
   for (let r=BORDER; r<TOTAL_ROWS-BORDER; r++) for (let c=BORDER; c<TOTAL_COLS-BORDER; c++) if (board[r][c] !== 0) return false;
   gameOver = true; stopTimer(); sfxWin(); spawnConfetti();
   consecutiveWins++;
+  _hmt.push(['_trackEvent','game','game_win',DIFFICULTY[currentKey].label,score]);
   const used = TOTAL_TIME - timeLeft;
   const mm = Math.floor(used/60), ss = used%60;
   const hasSettlement = consecutiveWins >= 2 && MEDIA_DATA.settlement;
@@ -654,6 +658,7 @@ function checkWin() {
 
 function loseGame() {
   gameOver = true; sfxLose(); consecutiveWins = 0;
+  _hmt.push(['_trackEvent','game','game_lose',DIFFICULTY[currentKey].label]);
   showModal('⏰ 时间到！',
     `难度：${DIFFICULTY[currentKey].label}\n得分：${score} 分\n还剩 ${document.getElementById('pairsLeft').textContent} 对未消除`,
     [{text:'🔄 再试一次',primary:true,action:restartGame},{text:'🏠 换难度',primary:false,action:backToMenu}]);
@@ -698,6 +703,7 @@ function startGame(key) {
   document.getElementById('startScreen').style.display = 'none';
   document.getElementById('gameUI').style.display = 'block';
   initMusic();
+  _hmt.push(['_trackEvent','game','game_start',DIFFICULTY[key].label]);
 }
 function restartGame() { closeSettlement(); startGame(currentKey); }
 function backToMenu() { stopTimer(); gameOver = true; consecutiveWins = 0; document.getElementById('modalContainer').innerHTML = ''; document.getElementById('gameUI').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; if (bgmAudio) { bgmAudio.pause(); musicPlaying = false; } }
