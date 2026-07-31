@@ -412,9 +412,9 @@ function initBoard() {
   while (pool.length < needed) pool = pool.concat([...imgs]);
   const chosen = pool.slice(0, needed);
 
-  // 重试最多 50 次，确保初始棋盘至少有 20% 可配对
+  // 重试最多 100 次，确保初始棋盘有足够可配对
   let bestMatches = 0, bestBoard = null;
-  for (let attempt = 0; attempt < 50; attempt++) {
+  for (let attempt = 0; attempt < 100; attempt++) {
     let tiles = [];
     for (let i = 0; i < needed; i++) { tiles.push(i, i); }
     shuffleArray(tiles);
@@ -424,7 +424,7 @@ function initBoard() {
         { board[r][c] = tiles[idx] + 1; idx++; }
 
     const matchCount = findAllMatches().length;
-    const threshold = Math.ceil(needed * 0.2);
+    const threshold = Math.ceil(needed * (currentKey === 'hard' ? 0.35 : 0.25));
     if (matchCount >= threshold) return; // 达标，接受
 
     if (matchCount > bestMatches) {
@@ -472,8 +472,11 @@ function hasAnyMatch() { return findAllMatches().length > 0; }
 function shuffleRemaining() {
   const remaining = [];
   for (let r=BORDER; r<TOTAL_ROWS-BORDER; r++) for (let c=BORDER; c<TOTAL_COLS-BORDER; c++) if (board[r][c]!==0) remaining.push(board[r][c]);
-  let tries = 0;
-  do { shuffleArray(remaining); let idx = 0; for (let r=BORDER; r<TOTAL_ROWS-BORDER; r++) for (let c=BORDER; c<TOTAL_COLS-BORDER; c++) if (board[r][c]!==0) { board[r][c]=remaining[idx]; idx++; } tries++; } while (!hasAnyMatch() && tries < 20);
+  let tries = 0, bestRemaining = null, bestMatchCount = 0;
+  const minMatches = Math.ceil(remaining.length / 4); // 至少 25% 剩余对可连
+  do { shuffleArray(remaining); let idx = 0; for (let r=BORDER; r<TOTAL_ROWS-BORDER; r++) for (let c=BORDER; c<TOTAL_COLS-BORDER; c++) if (board[r][c]!==0) { board[r][c]=remaining[idx]; idx++; } const mc = findAllMatches().length; if (mc >= minMatches) break; if (mc > bestMatchCount) { bestMatchCount = mc; bestRemaining = [...remaining]; } tries++; } while (tries < 30);
+  if (tries >= 30 && bestRemaining) { remaining = bestRemaining; let idx = 0; for (let r=BORDER; r<TOTAL_ROWS-BORDER; r++) for (let c=BORDER; c<TOTAL_COLS-BORDER; c++) if (board[r][c]!==0) { board[r][c]=remaining[idx]; idx++; } }
+  if (!hasAnyMatch()) { shuffleArray(remaining); let idx = 0; for (let r=BORDER; r<TOTAL_ROWS-BORDER; r++) for (let c=BORDER; c<TOTAL_COLS-BORDER; c++) if (board[r][c]!==0) { board[r][c]=remaining[idx]; idx++; } }
 }
 
 /* ═══════ 渲染 ═══════ */
