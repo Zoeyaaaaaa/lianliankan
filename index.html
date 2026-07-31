@@ -372,6 +372,8 @@ function showSettlement() {
   const overlay = document.getElementById('settlementOverlay');
   const video = document.getElementById('settlementVideo');
   video.src = MEDIA_DATA.settlement;
+  video.muted = false;
+  video.volume = 0.6;
   overlay.style.display = 'flex';
   video.play().catch(() => {});
 }
@@ -613,8 +615,8 @@ function onCellClick(r, c, cellEl) {
       prevCell.classList.add('wrong-shake'); cellEl.classList.add('wrong-shake');
       prevCell.classList.remove('selected'); selected = null;
       setTimeout(() => { prevCell.classList.remove('wrong-shake'); cellEl.classList.remove('wrong-shake'); }, 400);
-      // 连续 4 次没连成功 → 弹出安慰
-      if (failCount >= 4) { triggerFail(); _hmt.push(['_trackEvent','game','wrong_streak',String(failCount)+'连错']); failCount = 0; }
+      // 连续 2 次没连成功 → 弹出安慰
+      if (failCount >= 2) { triggerFail(); _hmt.push(['_trackEvent','game','wrong_streak',String(failCount)+'连错']); failCount = 0; }
     }
   }
 }
