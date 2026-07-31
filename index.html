@@ -50,7 +50,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Micr
 #lineCanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:3}
 
 /* 音乐控制栏 */
-#musicBar{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 12px}
+#musicBar{position:fixed;bottom:0;left:0;right:0;z-index:450;display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 12px;background:rgba(10,22,40,0.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #musicBar button{background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:18px;width:40px;height:40px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,transform .12s}
 #musicBar button:active{transform:scale(.9);background:rgba(255,255,255,0.25)}
 #musicBar button.muted{opacity:.4}
@@ -90,6 +90,14 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Micr
 </head>
 <body>
 
+<div id="musicBar">
+  <button onclick="prevSong()" title="上一首">⏮</button>
+  <button id="btnPlay" onclick="togglePlay()" title="播放/暂停">⏯</button>
+  <button onclick="nextSong()" title="下一首">⏭</button>
+  <button id="btnMute" onclick="toggleMute()" title="静音">🔊</button>
+  <span id="musicStatus">♫</span>
+</div>
+
 <div id="startScreen">
   <div id="startCard">
     <h1>🎮 连连看</h1>
@@ -117,13 +125,6 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Micr
   <div id="gameContainer">
     <div id="grid"></div>
     <canvas id="lineCanvas"></canvas>
-  </div>
-  <div id="musicBar">
-    <button onclick="prevSong()" title="上一首">⏮</button>
-    <button id="btnPlay" onclick="togglePlay()" title="播放/暂停">⏯</button>
-    <button onclick="nextSong()" title="下一首">⏭</button>
-    <button id="btnMute" onclick="toggleMute()" title="静音">🔊</button>
-    <span id="musicStatus">♫</span>
   </div>
   <div id="bottomBar">
     <button id="btnHint" onclick="showHint()"><span>💡</span>提示</button>
@@ -280,7 +281,7 @@ let COLS, ROWS, TOTAL_TIME, BORDER = 1, TOTAL_ROWS, TOTAL_COLS, currentKey = '';
 let board = [], currentImages = [], selected = null, score = 0, timeLeft = 0;
 let timerInterval = null, gameOver = false, comboCount = 0, lastMatchTime = 0;
 let hintsLeft = 3, shufflesLeft = 2, hintCells = [], gameStarted = false;
-let consecutiveWins = 0, wrongStreak = 0;
+let consecutiveWins = 0, wrongStreak = 0, failCount = 0, settlementWinData = null;
 
 /* ═══════ 音乐系统 ═══════ */
 let bgmAudio = null, bgmIndex = -1, bgmShuffled = [], isMuted = false, musicPlaying = false;
@@ -367,6 +368,7 @@ function triggerFail() {
 /* ═══════ 结算画面 ═══════ */
 function showSettlement() {
   if (!MEDIA_DATA.settlement) return;
+  if (bgmAudio) { bgmAudio.pause(); }
   const overlay = document.getElementById('settlementOverlay');
   const video = document.getElementById('settlementVideo');
   video.src = MEDIA_DATA.settlement;
@@ -380,6 +382,16 @@ function closeSettlement() {
   video.pause();
   video.src = '';
   overlay.style.display = 'none';
+  if (musicPlaying && bgmAudio && !isMuted) {
+    bgmAudio.play().catch(() => {});
+  }
+  if (settlementWinData) {
+    const d = settlementWinData;
+    settlementWinData = null;
+    showModal('🎉 恭喜通关！',
+      `难度：${DIFFICULTY[d.key].label}\n得分：${d.score} 分\n用时：${d.mm}分${d.ss.toString().padStart(2,'0')}秒`,
+      [{text:'🔄 再来一局',primary:true,action:()=>{ if(d.hasSettle)restartGame(); else restartGame(); }},{text:'🏠 换难度',primary:false,action:backToMenu}]);
+  }
 }
 
 /* ═══════ 工具函数 ═══════ */
@@ -573,7 +585,7 @@ function onCellClick(r, c, cellEl) {
       score += 10 * comboCount;
       document.getElementById('score').textContent = score;
       sfxMatch();
-      wrongStreak = 0; // 重置连错
+      failCount = 0; // 匹配成功，重置连错计数
 
       // 连击应援
       if (comboCount >= 2) { triggerCheer(); _hmt.push(['_trackEvent','game','combo',String(comboCount)+'连击']); }
@@ -595,16 +607,14 @@ function onCellClick(r, c, cellEl) {
         }, 300);
       }, 250);
 
-    } else if (board[selected.r][selected.c] === board[r][c]) {
-      sfxWrong(); wrongStreak++;
+    } else {
+      // 配对失败：不管图案是否相同都算一次失败点击
+      sfxWrong(); failCount++;
       prevCell.classList.add('wrong-shake'); cellEl.classList.add('wrong-shake');
       prevCell.classList.remove('selected'); selected = null;
-      // 连错 3 次应援
-      if (wrongStreak >= 3) { triggerFail(); _hmt.push(['_trackEvent','game','wrong_streak',String(wrongStreak)+'连错']); wrongStreak = 0; }
       setTimeout(() => { prevCell.classList.remove('wrong-shake'); cellEl.classList.remove('wrong-shake'); }, 400);
-    } else {
-      prevCell.classList.remove('selected');
-      selected = {r, c}; cellEl.classList.add('selected'); sfxSelect();
+      // 连续 4 次没连成功 → 弹出安慰
+      if (failCount >= 4) { triggerFail(); _hmt.push(['_trackEvent','game','wrong_streak',String(failCount)+'连错']); failCount = 0; }
     }
   }
 }
@@ -646,13 +656,14 @@ function checkWin() {
   const mm = Math.floor(used/60), ss = used%60;
   const hasSettlement = consecutiveWins >= 2 && MEDIA_DATA.settlement;
 
-  showModal('🎉 恭喜通关！',
-    `难度：${DIFFICULTY[currentKey].label}\n得分：${score} 分\n用时：${mm}分${ss.toString().padStart(2,'0')}秒` +
-    (hasSettlement ? '\n\n🎬 有惊喜彩蛋等着你！' : ''),
-    [
-      {text:'🔄 再来一局',primary:true,action:()=>{ if(hasSettlement)showSettlement(); else restartGame(); }},
-      {text:'🏠 换难度',primary:false,action:backToMenu},
-    ]);
+  if (hasSettlement) {
+    settlementWinData = { key: currentKey, score: score, mm: mm, ss: ss, hasSettle: true };
+    showSettlement();
+  } else {
+    showModal('🎉 恭喜通关！',
+      `难度：${DIFFICULTY[currentKey].label}\n得分：${score} 分\n用时：${mm}分${ss.toString().padStart(2,'0')}秒`,
+      [{text:'🔄 再来一局',primary:true,action:restartGame},{text:'🏠 换难度',primary:false,action:backToMenu}]);
+  }
   return true;
 }
 
@@ -693,7 +704,7 @@ function startGame(key) {
   TOTAL_ROWS = ROWS + 2; TOTAL_COLS = COLS + 2; currentKey = key;
   stopTimer(); score = 0; timeLeft = TOTAL_TIME; comboCount = 0; lastMatchTime = 0;
   gameOver = false; gameStarted = false; selected = null; hintCells = [];
-  hintsLeft = 3; shufflesLeft = 2; wrongStreak = 0;
+  hintsLeft = 3; shufflesLeft = 2; failCount = 0;
   document.getElementById('score').textContent = '0';
   updateTimerDisplay();
   document.getElementById('timer').classList.remove('warning');
@@ -706,7 +717,7 @@ function startGame(key) {
   _hmt.push(['_trackEvent','game','game_start',DIFFICULTY[key].label]);
 }
 function restartGame() { closeSettlement(); startGame(currentKey); }
-function backToMenu() { stopTimer(); gameOver = true; consecutiveWins = 0; document.getElementById('modalContainer').innerHTML = ''; document.getElementById('gameUI').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; if (bgmAudio) { bgmAudio.pause(); musicPlaying = false; } }
+function backToMenu() { stopTimer(); gameOver = true; consecutiveWins = 0; failCount = 0; document.getElementById('modalContainer').innerHTML = ''; document.getElementById('gameUI').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; }
 
 /* ═══════ 响应式 ═══════ */
 let resizeTimeout;
@@ -717,6 +728,9 @@ window.addEventListener('orientationchange', () => setTimeout(renderBoard, 400))
 document.addEventListener('click', function firstTouch() {
   if (!musicPlaying && MEDIA_DATA.bgm && MEDIA_DATA.bgm.length > 0) { playRandomBGM(); }
 }, { once: true });
+
+// 页面加载时初始化音乐播放列表
+initMusic();
 </script>
 </body>
 </html>
