@@ -296,7 +296,7 @@ function playBGM(index) {
   if (bgmAudio) { bgmAudio.pause(); bgmAudio = null; }
   bgmIndex = ((index % bgmShuffled.length) + bgmShuffled.length) % bgmShuffled.length;
   bgmAudio = new Audio(bgmShuffled[bgmIndex].audio);
-  bgmAudio.volume = isMuted ? 0 : 0.5;
+  bgmAudio.volume = isMuted ? 0 : 0.25;
   bgmAudio.addEventListener('ended', () => { bgmIndex = (bgmIndex + 1) % bgmShuffled.length; playBGM(bgmIndex); });
   bgmAudio.play().catch(() => {});
   musicPlaying = true;
@@ -321,7 +321,7 @@ function togglePlay() {
 
 function toggleMute() {
   isMuted = !isMuted;
-  if (bgmAudio) bgmAudio.volume = isMuted ? 0 : 0.5;
+  if (bgmAudio) bgmAudio.volume = isMuted ? 0 : 0.25;
   updateMusicUI();
 }
 
@@ -346,7 +346,7 @@ function showFloatText(text) {
 function playSFX(audioSrc) {
   if (!audioSrc) return;
   const a = new Audio(audioSrc);
-  a.volume = isMuted ? 0 : 0.7;
+  a.volume = isMuted ? 0 : 1.0;
   a.play().catch(() => {});
 }
 
