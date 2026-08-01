@@ -289,6 +289,9 @@ let timerInterval = null, gameOver = false, comboCount = 0, lastMatchTime = 0;
 let hintsLeft = 3, shufflesLeft = 2, hintCells = [], gameStarted = false;
 let consecutiveWins = 0, failCount = 0, settlementWinData = null;
 
+/* ═══════ CDN 加速 ═══════ */
+const CDN_BASE = 'https://cdn.jsdelivr.net/gh/Zoeyaaaaaa/lianliankan@master/';
+function cdn(p) { return CDN_BASE + p; }
 
 /* ═══════ 资源加载系统 ═══════ */
 const imageCache = {};
@@ -305,7 +308,7 @@ async function preloadImages(key) {
       const img = new Image();
       img.onload = () => { imageCache[src] = img; loaded++; resolve(); };
       img.onerror = () => { loaded++; resolve(); }; // 失败不阻塞
-      img.src = src;
+      img.src = cdn(src);
     });
   })).then(() => { imagePreloadPromise = null; });
   return imagePreloadPromise;
@@ -315,7 +318,7 @@ const audioCache = {};
 
 function getAudio(src) {
   if (!audioCache[src]) {
-    audioCache[src] = new Audio(src);
+    audioCache[src] = new Audio(cdn(src));
     audioCache[src].preload = 'auto';
   }
   return audioCache[src];
@@ -327,7 +330,7 @@ function preloadNextBGM() {
   const nextIdx = (bgmIndex + 1) % bgmShuffled.length;
   const src = bgmShuffled[nextIdx].audio;
   if (!audioCache[src]) {
-    audioCache[src] = new Audio(src);
+    audioCache[src] = new Audio(cdn(src));
     audioCache[src].preload = 'auto';
   }
 }
@@ -397,7 +400,7 @@ function showFloatText(text) {
 
 function playSFX(audioSrc) {
   if (!audioSrc) return;
-  const a = new Audio(audioSrc);
+  const a = new Audio(cdn(audioSrc));
   a.volume = isMuted ? 0 : 1.0;
   a.play().catch(() => {});
 }
@@ -422,7 +425,7 @@ function showSettlement() {
   if (bgmAudio) { bgmAudio.pause(); }
   const overlay = document.getElementById('settlementOverlay');
   const video = document.getElementById('settlementVideo');
-  video.src = MEDIA_DATA.settlement;
+  video.src = cdn(MEDIA_DATA.settlement);
   video.muted = false;
   video.volume = 0.6;
   overlay.style.display = 'flex';
@@ -551,7 +554,7 @@ function renderBoard() {
       const cell = document.createElement('div');
       cell.className = 'cell'; cell.dataset.r = r; cell.dataset.c = c;
       if (board[r][c] === 0) { cell.classList.add('empty'); }
-      else { const img = document.createElement('img'); const src = currentImages[board[r][c] - 1]; img.src = imageCache[src] ? imageCache[src].src : src; img.draggable = false; cell.appendChild(img); }
+      else { const img = document.createElement('img'); const src = currentImages[board[r][c] - 1]; img.src = imageCache[src] ? imageCache[src].src : cdn(src); img.draggable = false; cell.appendChild(img); }
       cell.addEventListener('click', () => onCellClick(r, c, cell));
       gridEl.appendChild(cell);
     }
