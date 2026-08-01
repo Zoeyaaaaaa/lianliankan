@@ -475,7 +475,7 @@ function findAllMatches() {
 function hasAnyMatch() { return findAllMatches().length > 0; }
 
 function shuffleRemaining() {
-  const remaining = [];
+  let remaining = [];
   for (let r=BORDER; r<TOTAL_ROWS-BORDER; r++) for (let c=BORDER; c<TOTAL_COLS-BORDER; c++) if (board[r][c]!==0) remaining.push(board[r][c]);
   let tries = 0, bestRemaining = null, bestMatchCount = 0;
   const minMatches = Math.ceil(remaining.length / 4); // 至少 25% 剩余对可连
@@ -724,6 +724,8 @@ function startGame(key) {
   document.getElementById('startScreen').style.display = 'none';
   document.getElementById('gameUI').style.display = 'block';
   initMusic();
+  // 直接激活音频（用户点击触发，避免浏览器阻拦）
+  if (!musicPlaying && MEDIA_DATA.bgm && MEDIA_DATA.bgm.length > 0) { playRandomBGM(); }
   _hmt.push(['_trackEvent','game','game_start',DIFFICULTY[key].label]);
 }
 function restartGame() { closeSettlement(); startGame(currentKey); }
